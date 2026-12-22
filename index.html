@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#090a0d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Punch It!</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --red: #e51b2b;
+      --red-light: #ff4a55;
+      --panel: rgba(255, 255, 255, .055);
+      --muted: #a4a5ad;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      background: #090a0d;
+    }
+
+    body {
+      color: #f6f6f8;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    button {
+      color: inherit;
+      font: inherit;
+      border: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding:
+        calc(env(safe-area-inset-top, 0px) + 12px)
+        14px
+        calc(env(safe-area-inset-bottom, 0px) + 10px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% -12%, rgba(229, 27, 43, .16), transparent 43%),
+        linear-gradient(180deg, #111216 0%, #090a0d 100%);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #ff4956, #a90013);
+      box-shadow: 0 5px 20px rgba(229, 27, 43, .28);
+      font-size: 23px;
+    }
+
+    .brand-copy { min-width: 0; }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: .12em;
+    }
+
+    .subtitle {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .13em;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 7px;
+      margin-left: auto;
+    }
+
+    .icon-button {
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 13px;
+      background: var(--panel);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat {
+      padding: 9px 10px;
+      border: 1px solid rgba(255,255,255,.065);
+      border-radius: 15px;
+      background: var(--panel);
+      text-align: center;
+    }
+
+    .stat-label {
+      display: block;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .12em;
+    }
+
+    .stat-value {
+      display: block;
+      margin-top: 3px;
+      font-size: 17px;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 210px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 25px;
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(83, 41, 46, .24), transparent 50%),
+        linear-gradient(145deg, #1b1b21, #101115 70%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 12px 32px rgba(0,0,0,.3);
+      touch-action: none;
+    }
+
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 25px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .empty-glove {
+      display: grid;
+      place-items: center;
+      width: 86px;
+      height: 86px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 27px;
+      background: radial-gradient(circle at 35% 25%, #3a2228, #18171c 70%);
+      font-size: 43px;
+      box-shadow: 0 12px 30px rgba(0,0,0,.25);
+    }
+
+    .empty-state h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 850;
+    }
+
+    .empty-state p {
+      max-width: 280px;
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .photo-layer {
+      position: absolute;
+      display: none;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    #photo {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      -webkit-user-drag: none;
+      will-change: transform;
+    }
+
+    .damage-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .damage {
+      position: absolute;
+      border-radius: 54% 46% 61% 39% / 45% 52% 48% 55%;
+      background:
+        radial-gradient(ellipse at 43% 48%,
+          rgba(56, 22, 58, .96) 0%,
+          rgba(91, 35, 70, .82) 27%,
+          rgba(139, 52, 69, .58) 49%,
+          rgba(184, 74, 67, .31) 66%,
+          transparent 78%),
+        radial-gradient(ellipse at 68% 35%,
+          rgba(79, 48, 112, .55) 0%,
+          transparent 57%),
+        radial-gradient(ellipse at 30% 72%,
+          rgba(194, 69, 59, .34) 0%,
+          transparent 62%);
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      transition: width .15s, height .15s, opacity .15s, filter .15s, transform .15s;
+    }
+
+    .scratch {
+      position: absolute;
+      display: block;
+      left: 34%;
+      top: 49%;
+      width: 27%;
+      height: 2px;
+      border-radius: 50%;
+      opacity: 0;
+      background: linear-gradient(90deg, transparent, rgba(91, 31, 39, .75), rgba(220, 123, 105, .5), transparent);
+      transition: opacity .15s;
+    }
+
+    .scratch.second {
+      left: 45%;
+      top: 57%;
+      width: 20%;
+      transform: rotate(38deg);
+    }
+
+    .damage.scuffed .scratch { opacity: .7; }
+
+    .hint {
+      position: absolute;
+      z-index: 6;
+      left: 50%;
+      bottom: 11px;
+      display: none;
+      max-width: calc(100% - 24px);
+      padding: 8px 12px;
+      transform: translateX(-50%);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 99px;
+      background: rgba(10,10,13,.72);
+      color: #f3f3f5;
+      font-size: 11px;
+      text-align: center;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .stage.has-photo .empty-state { display: none; }
+    .stage.has-photo .hint { display: block; }
+
+    .glove-layer {
+      position: absolute;
+      z-index: 8;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .glove {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100px;
+      height: 112px;
+      opacity: 0;
+      filter: drop-shadow(0 9px 8px rgba(0,0,0,.48));
+      pointer-events: none;
+    }
+
+    .glove-body {
+      position: absolute;
+      z-index: 2;
+      top: 4px;
+      left: 12px;
+      width: 79px;
+      height: 70px;
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 51% 49% 44% 43% / 49% 48% 42% 44%;
+      background:
+        radial-gradient(ellipse at 29% 19%, rgba(255,255,255,.55), transparent 25%),
+        linear-gradient(122deg, #ff6b70 0%, #e51b2b 31%, #a60719 70%, #720713 100%);
+      box-shadow:
+        inset 8px 7px 10px rgba(255,255,255,.22),
+        inset -9px -12px 13px rgba(48,0,5,.45);
+    }
+
+    .glove-body::after {
+      content: "";
+      position: absolute;
+      top: 13px;
+      left: 18px;
+      width: 42px;
+      height: 1px;
+      transform: rotate(-17deg);
+      background: rgba(255,255,255,.38);
+      box-shadow: 0 3px 0 rgba(70,0,5,.15);
+    }
+
+    .glove-cuff {
+      position: absolute;
+      z-index: 1;
+      top: 60px;
+      left: 30px;
+      width: 53px;
+      height: 39px;
+      transform: rotate(-3deg);
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 8px 8px 17px 17px;
+      background: linear-gradient(110deg, #c31223, #770713 75%);
+      box-shadow: inset 5px 0 7px rgba(255,255,255,.16), inset -6px 0 8px rgba(0,0,0,.3);
+    }
+
+    .glove-cuff::after {
+      content: "";
+      position: absolute;
+      top: 8px;
+      left: 5px;
+      right: 5px;
+      height: 3px;
+      border-radius: 5px;
+      background: rgba(255,255,255,.35);
+    }
+
+    .glove-thumb {
+      position: absolute;
+      z-index: 3;
+      top: 40px;
+      left: 0;
+      width: 37px;
+      height: 39px;
+      transform: rotate(-29deg);
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 55% 42% 46% 52%;
+      background: linear-gradient(135deg, #f84750, #b8091b 73%);
+      box-shadow: inset 5px 3px 7px rgba(255,255,255,.2), inset -5px -6px 8px rgba(0,0,0,.27);
+    }
+
+    .impact {
+      position: absolute;
+      z-index: 5;
+      width: 58px;
+      height: 58px;
+      transform: translate(-50%, -50%) scale(.2);
+      border: 2px solid rgba(255, 226, 172, .9);
+      border-radius: 50%;
+      box-shadow: 0 0 22px rgba(255, 173, 89, .55), inset 0 0 12px rgba(255,255,255,.3);
+      animation: impact-pop .3s ease-out forwards;
+      pointer-events: none;
+    }
+
+    .impact.ice-impact {
+      border-color: rgba(139, 226, 255, .95);
+      box-shadow: 0 0 22px rgba(59, 190, 255, .55), inset 0 0 12px rgba(255,255,255,.3);
+    }
+
+    @keyframes impact-pop {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(.22); }
+      28%  { opacity: .95; }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
+    }
+
+    .stage.shake { animation: hit-shake .18s linear; }
+
+    @keyframes hit-shake {
+      0%, 100% { transform: translate(0, 0); }
+      22% { transform: translate(-3px, 1px); }
+      48% { transform: translate(4px, -1px); }
+      72% { transform: translate(-2px, 1px); }
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 82px 82px;
+      gap: 8px;
+    }
+
+    .control {
+      min-width: 0;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 10px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 15px;
+      background: var(--panel);
+      font-size: 12px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .control.primary {
+      border-color: rgba(255, 78, 88, .55);
+      background: linear-gradient(135deg, #f23745, #ae071a);
+      box-shadow: 0 6px 18px rgba(229,27,43,.2);
+    }
+
+    .control.active {
+      border-color: rgba(116, 216, 255, .7);
+      background: linear-gradient(135deg, rgba(31,111,145,.75), rgba(25,58,92,.8));
+    }
+
+    .control:disabled {
+      opacity: .38;
+      cursor: default;
+    }
+
+    .privacy {
+      min-height: 13px;
+      margin: 0;
+      color: #8f9099;
+      font-size: 10px;
+      line-height: 1.3;
+      text-align: center;
+    }
+
+    @media (max-height: 700px) {
+      .app { gap: 7px; }
+      .stat { padding: 7px 8px; }
+      .control { min-height: 47px; }
+      .empty-glove { width: 68px; height: 68px; margin-bottom: 11px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">🥊</div>
+      <div class="brand-copy">
+        <div class="brand-title">PUNCH IT!</div>
+        <div class="subtitle" id="subtitle"></div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-button" id="langBtn" type="button">EN</button>
+        <button class="icon-button" id="soundBtn" type="button">🔇</button>
+      </div>
+    </header>
+
+    <section class="stats" aria-live="polite">
+      <div class="stat">
+        <span class="stat-label" id="hitsLabel"></span>
+        <strong class="stat-value" id="hitsValue">0</strong>
+      </div>
+      <div class="stat">
+        <span class="stat-label" id="comboLabel"></span>
+        <strong class="stat-value" id="comboValue">—</strong>
+      </div>
+      <div class="stat">
+        <span class="stat-label" id="scoreLabel"></span>
+        <strong class="stat-value" id="scoreValue">0</strong>
+      </div>
+    </section>
+
+    <section class="stage" id="stage">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-glove" aria-hidden="true">🥊</div>
+        <h1 id="emptyTitle"></h1>
+        <p id="emptyHint"></p>
+      </div>
+
+      <div class="photo-layer" id="photoLayer">
+        <img id="photo" alt="Selected photo" draggable="false">
+        <div class="damage-layer" id="damageLayer"></div>
+      </div>
+
+      <div class="hint" id="hint"></div>
+      <div class="glove-layer" id="gloveLayer"></div>
+    </section>
+
+    <div class="controls">
+      <input id="photoInput" type="file" accept="image/*" hidden>
+      <button class="control primary" id="photoBtn" type="button">
+        <span aria-hidden="true">🖼️</span><span id="pickLabel"></span>
+      </button>
+      <button class="control" id="iceBtn" type="button" aria-pressed="false">
+        <span aria-hidden="true">🧊</span><span id="iceLabel"></span>
+      </button>
+      <button class="control" id="resetBtn" type="button">
+        <span aria-hidden="true">↺</span><span id="resetLabel"></span>
+      </button>
+    </div>
+
+    <p class="privacy" id="privacy"></p>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const words = {
+      ru: {
+        subtitle: "АНТИСТРЕСС • ИГРА",
+        hits: "УДАРЫ",
+        combo: "КОМБО",
+        score: "ОЧКИ",
+        emptyTitle: "Загрузи фотографию",
+        emptyHint: "Нажимай на изображение — перчатка полетит в выбранную точку.",
+        hitHint: "Нажми на фото, чтобы нанести удар",
+        iceHint: "Лёд включён — нажми на повреждение",
+        pick: "Выбрать фото",
+        change: "Сменить фото",
+        ice: "Лёд",
+        reset: "Сброс",
+        privacy: "Фото обрабатывается на устройстве и не отправляется на сервер.",
+        soundOn: "Включить звук",
+        soundOff: "Выключить звук",
+        photoError: "Не удалось открыть это изображение. Попробуй выбрать JPEG или PNG."
+      },
+      en: {
+        subtitle: "STRESS RELIEF • GAME",
+        hits: "PUNCHES",
+        combo: "COMBO",
+        score: "SCORE",
+        emptyTitle: "Choose a photo",
+        emptyHint: "Tap the image — the glove flies to the point you choose.",
+        hitHint: "Tap the photo to punch",
+        iceHint: "Ice is on — tap a damaged spot",
+        pick: "Choose photo",
+        change: "Change photo",
+        ice: "Ice",
+        reset: "Reset",
+        privacy: "Your photo stays on this device; it is not sent to a server.",
+        soundOn: "Turn sound on",
+        soundOff: "Turn sound off",
+        photoError: "Couldn't open this image. Try choosing a JPEG or PNG."
+      }
+    };
+
+    let lang = "ru";
+    try {
+      const saved = localStorage.getItem("punchit-language");
+      if (saved === "ru" || saved === "en") lang = saved;
+      else if ((navigator.language || "").toLowerCase().startsWith("en")) lang = "en";
+    } catch (_) {}
+
+    let photoReady = false;
+    let photoURL = null;
+    let zones = [];
+    let totalHits = 0;
+    let score = 0;
+    let combo = 0;
+    let lastHitAt = 0;
+    let iceMode = false;
+    let soundOn = false;
+    let handNumber = 0;
+    let audioContext = null;
+
+    const stage = $("stage");
+    const photo = $("photo");
+    const photoLayer = $("photoLayer");
+    const damageLayer = $("damageLayer");
+
+    function updateUI() {
+      const t = words[lang];
+      document.documentElement.lang = lang;
+
+      $("subtitle").textContent = t.subtitle;
+      $("hitsLabel").textContent = t.hits;
+      $("comboLabel").textContent = t.combo;
+      $("scoreLabel").textContent = t.score;
+      $("emptyTitle").textContent = t.emptyTitle;
+      $("emptyHint").textContent = t.emptyHint;
+      $("hint").textContent = iceMode ? t.iceHint : t.hitHint;
+      $("pickLabel").textContent = photoReady ? t.change : t.pick;
+      $("iceLabel").textContent = t.ice;
+      $("resetLabel").textContent = t.reset;
+      $("privacy").textContent = t.privacy;
+
+      $("hitsValue").textContent = String(totalHits);
+      $("comboValue").textContent = combo ? "×" + combo : "—";
+      $("scoreValue").textContent = String(score);
+
+      $("langBtn").textContent = lang === "ru" ? "EN" : "RU";
+      $("langBtn").setAttribute(
+        "aria-label",
+        lang === "ru" ? "Switch to English" : "Переключить на русский"
+      );
+
+      $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+      $("soundBtn").setAttribute("aria-label", soundOn ? t.soundOff : t.soundOn);
+
+      $("iceBtn").disabled = !photoReady;
+      $("resetBtn").disabled = !photoReady;
+      $("iceBtn").classList.toggle("active", iceMode);
+      $("iceBtn").setAttribute("aria-pressed", String(iceMode));
+      stage.classList.toggle("has-photo", photoReady);
+    }
+
+    function fitPhoto() {
+      if (!photoReady || !photo.naturalWidth || !stage.clientWidth || !stage.clientHeight) return;
+
+      const scale = Math.min(
+        stage.clientWidth / photo.naturalWidth,
+        stage.clientHeight / photo.naturalHeight
+      );
+
+      const width = photo.naturalWidth * scale;
+      const height = photo.naturalHeight * scale;
+
+      photoLayer.style.width = width + "px";
+      photoLayer.style.height = height + "px";
+      photoLayer.style.left = ((stage.clientWidth - width) / 2) + "px";
+      photoLayer.style.top = ((stage.clientHeight - height) / 2) + "px";
+
+      renderDamage();
+    }
+
+    function makeDamageElement() {
+      const el = document.createElement("div");
+      el.className = "damage";
+
+      const firstScratch = document.createElement("span");
+      firstScratch.className = "scratch";
+
+      const secondScratch = document.createElement("span");
+      secondScratch.className = "scratch second";
+
+      el.append(firstScratch, secondScratch);
+      return el;
+    }
+
+    function renderDamage() {
+      const liveElements = new Set();
+      const imageWidth = photoLayer.clientWidth || 320;
+
+      for (const zone of zones) {
+        if (!zone.el) {
+          zone.el = makeDamageElement();
+          damageLayer.appendChild(zone.el);
+        }
+
+        const el = zone.el;
+        liveElements.add(el);
+
+        const baseSize = Math.max(54, Math.min(86, imageWidth * 0.18));
+        const size = Math.min(136, baseSize + Math.min(zone.hits - 1, 12) * 4);
+
+        el.style.left = (zone.x * 100) + "%";
+        el.style.top = (zone.y * 100) + "%";
+        el.style.width = size + "px";
+        el.style.height = (size * 0.76) + "px";
+        el.style.opacity = String(Math.min(0.95, 0.24 + zone.intensity * 0.74));
+        el.style.filter = "blur(" + Math.max(1.2, 3.8 - zone.intensity * 2.4) + "px)";
+        el.style.transform =
+          "translate(-50%, -50%) rotate(" + zone.rotation + "deg) scale(" +
+          (1 + Math.min(zone.hits, 12) * 0.012) + ")";
+        el.classList.toggle("scuffed", zone.hits >= 5);
+      }
+
+      for (const el of Array.from(damageLayer.children)) {
+        if (!liveElements.has(el)) el.remove();
+      }
+    }
+
+    function adoptPhoto(url) {
+      if (photoURL && photoURL !== url) URL.revokeObjectURL(photoURL);
+      photoURL = url;
+
+      photo.onload = () => {
+        photoReady = true;
+        zones = [];
+        totalHits = 0;
+        score = 0;
+        combo = 0;
+        lastHitAt = 0;
+        iceMode = false;
+        photoLayer.style.display = "block";
+        fitPhoto();
+        renderDamage();
+        updateUI();
+      };
+
+      photo.onerror = () => {
+        photoReady = false;
+        updateUI();
+        alert(words[lang].photoError);
+      };
+
+      photo.src = url;
+    }
+
+    function loadPhoto(file) {
+      if (!file) return;
+
+      const sourceURL = URL.createObjectURL(file);
+      const preview = new Image();
+
+      preview.onload = () => {
+        const maxSide = Math.max(preview.naturalWidth, preview.naturalHeight);
+
+        if (maxSide <= 2200) {
+          adoptPhoto(sourceURL);
+          return;
+        }
+
+        const scale = 2200 / maxSide;
+        const width = Math.round(preview.naturalWidth * scale);
+        const height = Math.round(preview.naturalHeight * scale);
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+
+        try {
+          const context = canvas.getContext("2d");
+          if (!context || !canvas.toBlob) {
+            adoptPhoto(sourceURL);
+            return;
+          }
+
+          context.drawImage(preview, 0, 0, width, height);
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              adoptPhoto(sourceURL);
+              return;
+            }
+
+            const smallerURL = URL.createObjectURL(blob);
+            URL.revokeObjectURL(sourceURL);
+            adoptPhoto(smallerURL);
+          }, "image/jpeg", 0.9);
+        } catch (_) {
+          adoptPhoto(sourceURL);
+        }
+      };
+
+      preview.onerror = () => {
+        URL.revokeObjectURL(sourceURL);
+        alert(words[lang].photoError);
+      };
+
+      preview.src = sourceURL;
+    }
+
+    function shakeStage() {
+      stage.classList.remove("shake");
+      void stage.offsetWidth;
+      stage.classList.add("shake");
+    }
+
+    stage.addEventListener("animationend", (event) => {
+      if (event.target === stage && event.animationName === "hit-shake") {
+        stage.classList.remove("shake");
+      }
+    });
+
+    function spawnImpact(x, y, isIce) {
+      const mark = document.createElement("div");
+      mark.className = isIce ? "impact ice-impact" : "impact";
+      mark.style.left = x + "px";
+      mark.style.top = y + "px";
+      stage.appendChild(mark);
+      window.setTimeout(() => mark.remove(), 380);
+    }
+
+    function animateGlove(x, y) {
+      const glove = document.createElement("div");
+      glove.className = "glove";
+      glove.innerHTML =
+        '<span class="glove-cuff"></span>' +
+        '<span class="glove-body"></span>' +
+        '<span class="glove-thumb"></span>';
+
+      $("gloveLayer").appendChild(glove);
+
+      const isRightHand = handNumber++ % 2 === 1;
+      const startX = stage.clientWidth / 2 + (isRightHand ? 54 : -54);
+      const startY = stage.clientHeight + 82;
+      const startAngle = isRightHand ? 20 : -20;
+      const hitAngle = isRightHand ? -9 : 9;
+
+      if (typeof glove.animate !== "function") {
+        window.setTimeout(() => glove.remove(), 350);
+        return;
+      }
+
+      const animation = glove.animate([
+        {
+          left: startX + "px",
+          top: startY + "px",
+          opacity: 0,
+          transform: "translate(-50%, -50%) rotate(" + startAngle + "deg) scale(.55)"
+        },
+        {
+          left: startX + "px",
+          top: (startY - 12) + "px",
+          opacity: .3,
+          offset: .14,
+          transform: "translate(-50%, -50%) rotate(" + startAngle + "deg) scale(.62)"
+        },
+        {
+          left: x + "px",
+          top: y + "px",
+          opacity: 1,
+          offset: .72,
+          transform: "translate(-50%, -50%) rotate(" + hitAngle + "deg) scale(1.12)"
+        },
+        {
+          left: x + "px",
+          top: (y + 5) + "px",
+          opacity: 1,
+          offset: .8,
+          transform: "translate(-50%, -50%) rotate(" + hitAngle + "deg) scale(.98)"
+        },
+        {
+          left: startX + "px",
+          top: startY + "px",
+          opacity: 0,
+          transform: "translate(-50%, -50%) rotate(" + startAngle + "deg) scale(.55)"
+        }
+      ], {
+        duration: 350,
+        easing: "cubic-bezier(.18,.72,.25,1)",
+        fill: "forwards"
+      });
+
+      animation.onfinish = () => glove.remove();
+    }
+
+    function animatePhotoHit(x, y) {
+      if (typeof photo.animate !== "function") return;
+
+      for (const animation of photo.getAnimations()) animation.cancel();
+
+      photo.style.transformOrigin =
+        (x * 100) + "% " + (y * 100) + "%";
+
+      photo.animate([
+        { transform: "scale(1) rotate(0deg)" },
+        { transform: "scale(1.035, .97) rotate(.7deg)", offset: .42 },
+        { transform: "scale(.99, 1.012) rotate(-.35deg)", offset: .72 },
+        { transform: "scale(1) rotate(0deg)" }
+      ], {
+        duration: 230,
+        easing: "ease-out"
+      });
+    }
+
+    function playHitSound() {
+      if (!soundOn) return;
+
+      try {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return;
+
+        if (!audioContext) audioContext = new AudioCtor();
+        if (audioContext.state === "suspended") audioContext.resume();
+
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(120, now);
+        oscillator.frequency.exponentialRampToValueAtTime(52, now + 0.12);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + 0.14);
+      } catch (_) {}
+    }
+
+    function punchAt(nx, ny, stageX, stageY) {
+      const width = photoLayer.clientWidth;
+      const height = photoLayer.clientHeight;
+      const mergeDistance = Math.max(46, Math.min(72, width * 0.11));
+
+      let closest = null;
+      let closestDistance = Infinity;
+
+      for (const zone of zones) {
+        const dx = (zone.x - nx) * width;
+        const dy = (zone.y - ny) * height;
+        const distance = Math.hypot(dx, dy);
+
+        if (distance < closestDistance) {
+          closest = zone;
+          closestDistance = distance;
+        }
+      }
+
+      if (closest && closestDistance < mergeDistance) {
+        closest.hits += 1;
+        closest.intensity = Math.min(1, closest.intensity + 0.13);
+      } else {
+        zones.push({
+          x: nx,
+          y: ny,
+          hits: 1,
+          intensity: 0.16,
+          rotation: Math.random() * 54 - 27,
+          el: null
+        });
+
+        if (zones.length > 36) zones.shift();
+      }
+
+      const now = performance.now();
+      combo = now - lastHitAt < 950 ? combo + 1 : 1;
+      lastHitAt = now;
+      totalHits += 1;
+      score += 100 + Math.min(combo, 20) * 15;
+
+      renderDamage();
+      spawnImpact(stageX, stageY, false);
+      animateGlove(stageX, stageY);
+      animatePhotoHit(nx, ny);
+      shakeStage();
+      playHitSound();
+      updateUI();
+    }
+
+    function iceAt(nx, ny, stageX, stageY) {
+      const width = photoLayer.clientWidth;
+      const height = photoLayer.clientHeight;
+      let closestIndex = -1;
+      let closestDistance = Infinity;
+
+      zones.forEach((zone, index) => {
+        const distance = Math.hypot(
+          (zone.x - nx) * width,
+          (zone.y - ny) * height
+        );
+
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestIndex = index;
+        }
+      });
+
+      if (closestIndex >= 0 && closestDistance < Math.max(90, width * 0.2)) {
+        zones[closestIndex].intensity = Math.max(
+          0,
+          zones[closestIndex].intensity - 0.24
+        );
+
+        if (zones[closestIndex].intensity < 0.05) {
+          zones.splice(closestIndex, 1);
+        }
+      }
+
+      renderDamage();
+      spawnImpact(stageX, stageY, true);
+    }
+
+    stage.addEventListener("pointerdown", (event) => {
+      if (!photoReady || event.isPrimary === false) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+
+      const photoRect = photoLayer.getBoundingClientRect();
+      const x = event.clientX - photoRect.left;
+      const y = event.clientY - photoRect.top;
+
+      if (x < 0 || y < 0 || x > photoRect.width || y > photoRect.height) return;
+
+      event.preventDefault();
+
+      const nx = x / photoRect.width;
+      const ny = y / photoRect.height;
+      const stageRect = stage.getBoundingClientRect();
+      const stageX = event.clientX - stageRect.left;
+      const stageY = event.clientY - stageRect.top;
+
+      if (iceMode) iceAt(nx, ny, stageX, stageY);
+      else punchAt(nx, ny, stageX, stageY);
+    }, { passive: false });
+
+    $("photoBtn").addEventListener("click", () => $("photoInput").click());
+
+    $("photoInput").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      loadPhoto(file);
+      event.target.value = "";
+    });
+
+    $("iceBtn").addEventListener("click", () => {
+      if (!photoReady) return;
+      iceMode = !iceMode;
+      updateUI();
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      zones = [];
+      totalHits = 0;
+      score = 0;
+      combo = 0;
+      lastHitAt = 0;
+      iceMode = false;
+      renderDamage();
+      updateUI();
+    });
+
+    $("langBtn").addEventListener("click", () => {
+      lang = lang === "ru" ? "en" : "ru";
+      try { localStorage.setItem("punchit-language", lang); } catch (_) {}
+      updateUI();
+    });
+
+    $("soundBtn").addEventListener("click", () => {
+      soundOn = !soundOn;
+      updateUI();
+    });
+
+    if ("ResizeObserver" in window) {
+      const observer = new ResizeObserver(() => {
+        fitPhoto();
+        renderDamage();
+      });
+      observer.observe(stage);
+    } else {
+      window.addEventListener("resize", () => {
+        fitPhoto();
+        renderDamage();
+      });
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
